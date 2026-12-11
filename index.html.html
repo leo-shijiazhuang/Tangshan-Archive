@@ -1,0 +1,524 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>唐山工业叙事 - 跨媒介字体排版</title>
+    <style>
+      /* ================= 基础变量与重置 ================= */
+      :root {
+        --bg-color: #2c2c2c; /* 展陈背景色 */
+        --paper-color: #f5f5f0; /* 纸张做旧色 */
+        --text-main: #1a1a1a;
+        --text-muted: #666;
+        --accent: #d13d2c; /* 工业红 */
+        --grid-color: rgba(255, 0, 0, 0.2);
+        --transition: all 0.4s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+      }
+
+      * {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+      }
+
+      body {
+        background-color: var(--bg-color);
+        font-family:
+          "Helvetica Neue", Helvetica, Arial, "PingFang SC", "Microsoft YaHei",
+          sans-serif;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        padding: 40px 20px;
+        transition: var(--transition);
+        cursor: none;
+      }
+
+.cursor-dot {
+    width: 8px; height: 8px;
+    background: var(--accent);
+    border-radius: 50%;
+    position: fixed;
+    top: 0; left: 0;
+    pointer-events: none;
+    z-index: 9999;
+    transform: translate(-50%, -50%);
+}
+
+.cursor-outline {
+    width: 40px; height: 40px;
+    border: 1px solid rgba(209, 61, 44, 0.5);
+    border-radius: 50%;
+    position: fixed;
+    top: 0; left: 0;
+    pointer-events: none;
+    z-index: 9998;
+    transform: translate(-50%, -50%);
+    transition: width 0.2s, height 0.2s, background 0.2s;
+}
+
+/* 悬浮在文字上时外圈变大变淡 */
+.cursor-outline.hover-effect {
+    width: 60px; height: 60px;
+    background: rgba(209, 61, 44, 0.1);
+}
+
+      /* ================= 控制面板 (UI) ================= */
+      .controls {
+        position: fixed;
+        top: 20px;
+        right: 20px;
+        background: rgba(255, 255, 255, 0.1);
+        backdrop-filter: blur(10px);
+        padding: 15px;
+        border-radius: 8px;
+        border: 1px solid rgba(255, 255, 255, 0.2);
+        z-index: 1000;
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+      }
+
+      button {
+        padding: 10px 15px;
+        background: transparent;
+        color: #fff;
+        border: 1px solid #fff;
+        cursor: pointer;
+        font-weight: bold;
+        letter-spacing: 1px;
+        transition: all 0.2s ease;
+      }
+
+      button:hover {
+        background: #fff;
+        color: #000;
+      }
+
+      /* ================= 页面/纸张系统 ================= */
+      .magazine-container {
+        display: flex;
+        flex-direction: column;
+        gap: 40px;
+        align-items: center;
+      }
+
+      .page {
+        width: 210mm;
+        height: 297mm;
+        background-color: var(--paper-color);
+        box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+        position: relative;
+        overflow: hidden;
+        transition: var(--transition);
+        padding: 20mm; /* 标准杂志页边距 */
+      }
+
+      /* 网格辅助线  */
+      .page::before {
+        content: "";
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        pointer-events: none;
+        z-index: 99;
+        display: none;
+        /* 12栅格背景 */
+        background-image: linear-gradient(
+          to right,
+          var(--grid-color) 1px,
+          transparent 1px
+        );
+        background-size: calc(100% / 12) 100%;
+        background-position: 20mm 0; /* 避开左边距 */
+        background-repeat: repeat-x;
+        /* 水平线辅助 */
+        background-image:
+          linear-gradient(to right, var(--grid-color) 1px, transparent 1px),
+          linear-gradient(to bottom, var(--grid-color) 1px, transparent 1px);
+        background-size:
+          calc((100% - 40mm) / 12) 100%,
+          100% 24px;
+        background-position:
+          20mm 0,
+          0 20mm;
+        margin: 20mm; /* 内缩至内文区域 */
+        width: calc(100% - 40mm);
+        height: calc(100% - 40mm);
+      }
+
+      body.show-grid .page::before {
+        display: block;
+      }
+
+      /* ================= 页面 1：封面 ================= */
+      .page-cover {
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+      }
+
+      .cover-header {
+        display: flex;
+        justify-content: space-between;
+        font-size: 12px;
+        font-weight: bold;
+        letter-spacing: 2px;
+        border-bottom: 2px solid var(--text-main);
+        padding-bottom: 10px;
+      }
+
+      .cover-title {
+        font-size: 80px;
+        font-weight: 900;
+        line-height: 0.9;
+        letter-spacing: -2px;
+        margin-top: 50px;
+      }
+
+      .cover-title span {
+        color: var(--accent);
+        display: block;
+        font-size: 40px;
+        letter-spacing: 10px;
+        margin-top: 20px;
+      }
+
+      .cover-footer {
+        font-size: 14px;
+        line-height: 1.6;
+        max-width: 60%;
+        border-left: 4px solid var(--accent);
+        padding-left: 15px;
+      }
+
+      /* ================= 页面 2：内页A (标准栅格) ================= */
+      .page-inner-a {
+        display: grid;
+        grid-template-columns: repeat(12, 1fr);
+        grid-template-rows: auto 1fr;
+        gap: 20px;
+      }
+
+      .inner-a-title {
+        grid-column: 1 / -1;
+        font-size: 40px;
+        font-weight: 800;
+        border-bottom: 1px solid var(--text-main);
+        padding-bottom: 20px;
+        margin-bottom: 20px;
+      }
+
+      .inner-a-text {
+        grid-column: 1 / 7;
+        font-size: 14px;
+        line-height: 2;
+        text-align: justify; /* 两端对齐，杂志感 */
+        column-count: 2; /* CSS 分栏 */
+        column-gap: 30px;
+      }
+
+      .inner-a-image-placeholder {
+        grid-column: 8 / 13;
+        background: #dcdcdc;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: #999;
+        font-weight: bold;
+        letter-spacing: 2px;
+        position: relative;
+        overflow: hidden;
+      }
+      .inner-a-image-placeholder img {
+        filter: grayscale(100%); /*默认留白*/
+        transform: filler 0.5s ease; /*平滑过渡*/
+      }
+      .inner-a-image-placeholder img:hover {
+        filter: grayscale(0%);
+      }
+      /* 假装这里有张工业照片，用渐变代替 */
+      .inner-a-image-placeholder::after {
+        object-fit: cover;
+        height: 100%;
+        width: 100%;
+        display: none;
+        content: "IMAGE";
+        position: absolute;
+        font-size: 40px;
+        opacity: 0.2;
+      }
+
+      /* ================= 页面 3：内页B (差异化版式) ================= */
+      .page-inner-b {
+        display: grid;
+        /* 核心：不规则网格 */
+        grid-template-columns: repeat(4, 1fr);
+        grid-template-rows: repeat(6, 1fr);
+        gap: 15px;
+      }
+
+      .inner-b-quote {
+        grid-column: 1 / 4;
+        grid-row: 1 / 3;
+        font-size: 50px;
+        font-weight: 900;
+        line-height: 1.1;
+        text-transform: uppercase;
+        color: var(--accent);
+      }
+
+      .inner-b-text {
+        grid-column: 2 / 5;
+        grid-row: 3 / 5;
+        font-size: 14px;
+        line-height: 1.8;
+        text-align: justify;
+        background: rgba(0, 0, 0, 0.05);
+        padding: 20px;
+      }
+
+      .inner-b-detail {
+        grid-column: 1 / 2;
+        grid-row: 4 / 7;
+        font-size: 10px;
+        writing-mode: vertical-rl; /* 竖排文字，增加传统/变化感 */
+        letter-spacing: 4px;
+        border-left: 1px solid var(--text-main);
+        padding-left: 10px;
+      }
+
+      .inner-b-footer {
+        grid-column: 4 / 5;
+        grid-row: 5 / 7;
+        background: var(--text-main);
+        color: var(--paper-color);
+        padding: 15px;
+        font-size: 12px;
+        line-height: 1.5;
+      }
+
+      /* ================= 页面 4：封底 ================= */
+      .page-back {
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+        text-align: center;
+      }
+
+      .back-logo {
+        font-size: 24px;
+        font-weight: 900;
+        letter-spacing: 10px;
+        margin-bottom: 20px;
+      }
+
+      .back-desc {
+        font-size: 12px;
+        color: var(--text-muted);
+        max-width: 50%;
+        line-height: 1.8;
+      }
+
+      /* ================= 数字展陈模式 (JS 交互切换) ================= */
+      body.digital-mode {
+        --bg-color: #000;
+        --paper-color: #111;
+        --text-main: #eee;
+        --text-muted: #888;
+      }
+
+      body.digital-mode .page {
+        box-shadow: 0 0 50px rgba(209, 61, 44, 0.1);
+        border: 1px solid rgba(255, 255, 255, 0.1);
+      }
+
+      body.digital-mode .inner-a-image-placeholder {
+        background: #222;
+        color: var(--accent);
+      }
+
+      /* 数字模式下的字体悬浮特效 */
+      body.digital-mode .cover-title {
+        transition:
+          letter-spacing 0.5s ease,
+          color 0.5s ease;
+      }
+      body.digital-mode .cover-title:hover {
+        letter-spacing: 10px;
+        color: var(--accent);
+        cursor: crosshair;
+      }
+
+      /* 响应式：手机端把 A4 缩放 */
+      @media (max-width: 800px) {
+        .page {
+          width: 100vw;
+          height: calc(100vw * 1.414); /* 保持比例 */
+          padding: 5vw;
+        }
+        .inner-a-text {
+          column-count: 1;
+        }
+        .cover-title {
+          font-size: 15vw;
+        }
+        .inner-b-quote {
+          font-size: 8vw;
+        }
+      }
+      /* 状态初始:透明且往下偏移 */
+      .page {
+        opacity: 0;
+        transform: translateY(50px) scale(0.95);
+        transition: all 0.8s cubic-bezier(0.25,0.46,0.45,0.94);
+      }
+      /* 当js给页面加上 .show 类名时，变成可见 */
+      .page.show {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+      }
+    </style>
+  </head>
+  <body>
+    <!-- 控制面板 -->
+    <div class="controls">
+      <button id="toggle-mode">切换：数字展陈模式</button>
+      <button id="toggle-grid">显示：排版基准网格</button>
+    </div>
+
+    <div class="magazine-container">
+      <!-- 1. 封面 -->
+      <div class="page page-cover">
+        <div class="cover-header">
+          <span>TANGSHAN</span>
+          <span>ISSUE 01 / 2023</span>
+        </div>
+        <div class="cover-title">
+          唐山<br />迹忆
+          <span>INDUSTRIAL</span>
+        </div>
+        <div class="cover-footer">
+          启新水泥厂与近代工业的百年交响。基于城市建筑与文化叙事的跨媒介视觉探索。
+        </div>
+      </div>
+
+      <!-- 2. 内页 A (标准版面) -->
+      <div class="page page-inner-a">
+        <div class="inner-a-title">
+          01. 起源 / <span style="color: var(--accent)">Origin</span>
+        </div>
+        <div class="inner-a-text">
+          唐山，中国近代工业的摇篮。这里诞生了中国第一座机械化采煤矿井、第一条标准轨距铁路、第一台蒸汽机车。工业的基因深深烙印在这座城市的血脉之中。启新水泥厂，作为中国水泥工业的发祥地，见证了近代民族工业的兴衰与崛起。<br /><br />
+          本次排版设计以此为切入点，提取工业元素中的结构、秩序与粗野感。通过字体大小、字重（粗细）与网格系统的精密控制，在纸质媒介上重现当年机器轰鸣的秩序感，并探索其在数字屏幕上的动态演绎。
+        </div>
+        <div class="inner-a-image-placeholder">
+          <!-- 这里你可以换成你下载的真实黑白工业图片 -->
+          <img
+            src="images/bg04.webp"
+            alt="工业图片"
+            style="width: 100%; height: 100%; object-fit: cover"
+          />
+        </div>
+      </div>
+
+      <!-- 3. 内页 B (差异化版面) -->
+      <div class="page page-inner-b">
+        <div class="inner-b-quote">“以钢铁<br />与水泥<br />重塑秩序”</div>
+        <div class="inner-b-text">
+          在当代语境下，老厂房不再是单纯的生产空间，而是转化为城市文化叙事的新载体。通过对信息层级的拆解与重构，打破传统的对称排版。不规则的留白与错落的色块，呼应着现代建筑中裸露的钢筋混凝土骨架。
+        </div>
+        <div class="inner-b-detail">
+          历史沿革 / 1889 - 2023 / 工业遗产保护与数字重构
+        </div>
+        <div class="inner-b-footer">
+          设计理念：<br />
+          摒弃过度装饰，强调结构本身。
+        </div>
+      </div>
+
+      <!-- 4. 封底 -->
+      <div class="page page-back">
+        <div class="back-logo">END.</div>
+        <div class="back-desc">
+          城市的新陈代谢，被印在了纸上，也流传于屏幕<br /><br />
+          选题策划：唐山近代工业文化溯源<br />
+          视觉呈现：由代码和网格重构的跨媒介叙事 </br>
+          媒介介绍：WebGL/CSSGrid/数字排版化 </br>
+        </div>
+      </div>
+    </div>
+    <div class="cursor-dot"></div>
+    <div class="cursor-outline"></div>
+    <!-- JS 交互逻辑 -->
+    <script>
+      // 1. 获取按钮和 Body 元素
+      const toggleModeBtn = document.getElementById("toggle-mode");
+      const toggleGridBtn = document.getElementById("toggle-grid");
+      const body = document.body;
+
+      // 2. 切换数字展陈模式
+      toggleModeBtn.addEventListener("click", () => {
+        body.classList.toggle("digital-mode");
+
+        // 改变按钮文字
+        if (body.classList.contains("digital-mode")) {
+          toggleModeBtn.textContent = "切换：纸质静态模式";
+        } else {
+          toggleModeBtn.textContent = "切换：数字展陈模式";
+        }
+      });
+
+      // 3. 切换排版网格 (给老师秀肌肉的功能)
+      toggleGridBtn.addEventListener("click", () => {
+        body.classList.toggle("show-grid");
+
+        if (body.classList.contains("show-grid")) {
+          toggleGridBtn.textContent = "隐藏：排版基准网格";
+        } else {
+          toggleGridBtn.textContent = "显示：排版基准网格";
+        }
+      });
+    //   滚动浮现特效
+    const pages = document.querySelectorAll(`.page`)
+
+    const obsever = new IntersectionObserver((entries) => {
+        entries.forEach(entry => {
+            if (entry.isIntersecting) {
+                // 元素进入屏幕，加个show类
+                entry.target.classList.add(`show`)
+            }
+        })
+    },{
+          threshold: 0.2
+      }) 
+
+      pages.forEach(page => obsever.observe(page))
+    // 自定义光标逻辑
+const dot = document.querySelector('.cursor-dot');
+const outline = document.querySelector('.cursor-outline');
+
+document.addEventListener('mousemove', (e) => {
+    // 小圆点瞬间跟随
+    dot.style.left = e.clientX + 'px';
+    dot.style.top = e.clientY + 'px';
+    
+    // 大圆环用 transform 产生轻微延迟
+    outline.style.left = e.clientX + 'px';
+    outline.style.top = e.clientY + 'px';
+});
+
+// 鼠标放在图片上时，光标变大
+const images = document.querySelectorAll('img');
+images.forEach(img => {
+    img.addEventListener('mouseenter', () => outline.classList.add('hover-effect'));
+    img.addEventListener('mouseleave', () => outline.classList.remove('hover-effect'));
+});
+      
+    </script>
+  </body>
+</html>
