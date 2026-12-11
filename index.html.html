@@ -232,6 +232,10 @@
         letter-spacing: 2px;
         position: relative;
         overflow: hidden;
+        transition: 0.5s;
+      }
+      .inner-a-image-placeholder:hover {
+        transform: scale(1.1);
       }
       .inner-a-image-placeholder img {
         filter: grayscale(100%); /*默认留白*/
@@ -299,6 +303,10 @@
         padding: 15px;
         font-size: 12px;
         line-height: 1.5;
+        background: transparent; /* 背景变透明 */
+        border: 1px solid var(--text-main); /* 加个白边更高级 */
+        color: var(--text-main);
+
       }
 
       /* ================= 页面 4：封底 ================= */
@@ -330,12 +338,15 @@
         --paper-color: #111;
         --text-main: #eee;
         --text-muted: #888;
+        transition: background 0.1s;
       }
 
       body.digital-mode .page {
         box-shadow: 0 0 50px rgba(209, 61, 44, 0.1);
-        border: 1px solid rgba(255, 255, 255, 0.1);
-      }
+        border: 1px solid rgba(255, 255, 255, 0.15);   /* 用径向渐变模拟光圈，圈内是深灰色（亮），圈外是纯黑（暗） */
+        background: radial-gradient(circle 300px at var(--mouse-x, 50%) var(--mouse-y, 50%), #333 0%, #111 100%) !important;
+
+    }
 
       body.digital-mode .inner-a-image-placeholder {
         background: #222;
@@ -382,6 +393,128 @@
         opacity: 1;
         transform: translateY(0) scale(1);
       }
+      /* ================= 跨页内页 (核心版式) ================= */
+.spread-wrapper {
+    /* 覆盖原有的 A4 纸张属性，变成一个横向的宽页 */
+    width: 420mm; /* 两张 A4 的宽度 */
+    max-width: 95vw; /* 防止小屏幕撑爆 */
+    height: 297mm;
+    display: flex;
+    padding: 0; /* 去掉内边距，交给左右两页自己控制 */
+    overflow: hidden;
+    /* 继承你原有的滚动浮现动画 */
+}
+
+/* 左页和右页的共同属性 */
+.page-half {
+    width: 50%;
+    height: 100%;
+    padding: 20mm;
+    position: relative;
+}
+
+/* 书脊阴影（中间那道折痕） */
+.left-page {
+    box-shadow: inset -10px 0 20px -10px rgba(0,0,0,0.1);
+}
+.right-page {
+    box-shadow: inset 10px 0 20px -10px rgba(0,0,0,0.1);
+}
+
+/* 左页排版 */
+.spread-title {
+    font-size: 32px;
+    font-weight: 900;
+    margin-bottom: 30px;
+    border-bottom: 2px solid var(--text-main);
+    padding-bottom: 15px;
+}
+.spread-title span {
+    color: var(--accent);
+    font-size: 16px;
+    letter-spacing: 2px;
+}
+.spread-text {
+    font-size: 14px;
+    line-height: 2.2;
+    text-align: justify;
+}
+
+/* 右页排版 */
+.spread-img {
+    width: 100%;
+    height: 75%;
+    background-color: #dcdcdc;
+    /* 用你本地的图片替换下面这行背景 */
+    background-image: url('images/bg05.webp'); 
+    background-size: cover;
+    background-position: center;
+    /* 默认黑白，悬停变彩色 */
+    filter: grayscale(100%);
+    transition: filter 0.5s ease;
+    max-width: 120mm;
+}
+.spread-img:hover {
+    filter: grayscale(0%);
+}
+.spread-caption {
+    font-size: 10px;
+    margin-top: 15px;
+    text-align: right;
+    color: var(--text-muted);
+    letter-spacing: 1px;
+}
+
+/* 跨页在手机端的适配：手机上左右对页会看不清，所以强行变成上下排列 */
+@media (max-width: 1000px) {
+    .spread-wrapper {
+        width: 210mm;
+        height: auto;
+        flex-direction: column;
+    }
+    .page-half {
+        width: 100%;
+        height: 297mm;
+    }
+    .left-page { box-shadow: none; }
+    .right-page { box-shadow: none; }
+}
+
+/* 暗黑模式下的书脊和图片微调 */
+body.digital-mode .spread-img {
+    opacity: 0.8;
+}
+/* 固定在全屏的聚光灯层 */
+body.digital-mode::before {
+    content: "";
+    position: fixed;
+    top: 0; 
+    left: 0; 
+    width: 100vw; 
+    height: 100vh;
+    pointer-events: none; /* 让鼠标可以穿透它点到下面的网页 */
+    z-index: 9999; /* 盖在所有东西上面 */
+    /* 核心：使用纯像素定位，完美跟随鼠标 */
+    background: radial-gradient(circle 250px at var(--mouse-x, -500px) var(--mouse-y, -500px), rgba(255, 255, 255, 0.15) 0%, transparent 80%);
+}
+/* ================= 终极暴力反色 ================= */
+body.digital-mode * {
+    /* 让暗黑模式下所有的元素，统统变成白色字体！ */
+    color: #eee !important; 
+}
+
+/* 唯独把你那几个红色的标题/强调字保留下来 */
+body.digital-mode .cover-title span,
+body.digital-mode .inner-a-title span,
+body.digital-mode .spread-title span,
+body.digital-mode .inner-b-quote {
+    color: var(--accent) !important;
+}
+
+/* 确保纸张在暗黑模式下真的是深色底，而不是白底 */
+body.digital-mode .page {
+    background-color: #111 !important;
+}
     </style>
   </head>
   <body>
@@ -417,7 +550,6 @@
           本次排版设计以此为切入点，提取工业元素中的结构、秩序与粗野感。通过字体大小、字重（粗细）与网格系统的精密控制，在纸质媒介上重现当年机器轰鸣的秩序感，并探索其在数字屏幕上的动态演绎。
         </div>
         <div class="inner-a-image-placeholder">
-          <!-- 这里你可以换成你下载的真实黑白工业图片 -->
           <img
             src="images/bg04.webp"
             alt="工业图片"
@@ -425,7 +557,21 @@
           />
         </div>
       </div>
-
+      <!-- 2.5 跨页内页 (左右对页) -->
+        <div class="spread-wrapper page">
+        <div class="page-half left-page">
+          <!-- 跨页左半部分 -->
+          <div class="spread-title">02. 轰鸣与沉寂 / <span>ECHOES</span></div>
+          <div class="spread-text">
+            唐山，因煤而建，因钢而兴。这里的每一寸土地都曾见证过近代工业的崛起。老厂房的红砖、锈迹斑斑的管道、高耸的烟囱，共同组成了这座城市最硬核的工业骨架。随着时代的变迁，机器停止了轰鸣，但工业的灵魂并未沉寂，而是正以一种全新的数字艺术形态，重新在屏幕上复苏。
+        </div>
+        </div>
+        <div class="page-half right-page">
+            <!-- 跨页右半部分 -->
+            <div class="spread-img"></div>
+            <div class="spread-caption">启新水泥厂旧址 / 1889</div>
+        </div>
+        </div>
       <!-- 3. 内页 B (差异化版面) -->
       <div class="page page-inner-b">
         <div class="inner-b-quote">“以钢铁<br />与水泥<br />重塑秩序”</div>
@@ -473,7 +619,7 @@
         }
       });
 
-      // 3. 切换排版网格 (给老师秀肌肉的功能)
+      // 3. 切换排版网格 
       toggleGridBtn.addEventListener("click", () => {
         body.classList.toggle("show-grid");
 
@@ -518,7 +664,15 @@ images.forEach(img => {
     img.addEventListener('mouseenter', () => outline.classList.add('hover-effect'));
     img.addEventListener('mouseleave', () => outline.classList.remove('hover-effect'));
 });
-      
+ document.addEventListener('mousemove', (e) => {
+    // 直接获取鼠标在屏幕上的像素坐标
+    const x = e.clientX;
+    const y = e.clientY;
+    
+    // 把坐标存入 CSS 变量（注意这里加上了 px 单位）
+    document.body.style.setProperty('--mouse-x', `${e.clientX}px`);
+    document.body.style.setProperty('--mouse-y', `${e.clientY}px`);
+});
     </script>
   </body>
 </html>
